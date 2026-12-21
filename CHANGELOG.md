@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7 — 2026-12-21
+
+- 未配置 `publicDomain`（无 Cloudflare 隧道）但配置了 `directDomain` 时，客户端连接信息和 Telegram 卡片直接展示公网直连域名与端口，不再显示已失效的隧道命令。
+
 ## 0.2.6 — 2026-12-21
 
 - 新增 `directDomain` / `publicPort` 选项：展示手机端 Telegram 的公网直连域名与端口，并单独成组显示在 Telegram 填写卡片中。

@@ -1,6 +1,6 @@
 {
   "name": "proxy-magpie-plugin",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Magpie plugin that runs a mixed SOCKS5 + HTTP/HTTPS proxy inside the magpie plugin host, with a built-in management page.",
   "type": "module",
   "main": "./index.mjs",

@@ -162,6 +162,13 @@ function renderClientInfo() {
     lines.push(`SOCKS5:      127.0.0.1:${port}（先运行上面的隧道命令）`)
     lines.push(`HTTP/HTTPS:  http://127.0.0.1:${port}（先运行上面的隧道命令）`)
     exampleHost = `127.0.0.1:${port}`
+  } else if (directDomain) {
+    const dp = publicPort || port
+    lines.push(`公网域名:    ${directDomain}（直连）`)
+    lines.push("")
+    lines.push(`SOCKS5:      ${directDomain}:${dp}`)
+    lines.push(`HTTP/HTTPS:  http://${directDomain}:${dp}`)
+    exampleHost = `${directDomain}:${dp}`
   } else {
     lines.push(`SOCKS5:      ${host}:${port}`)
     lines.push(`HTTP/HTTPS:  http://${host}:${port}`)
@@ -171,8 +178,8 @@ function renderClientInfo() {
   lines.push(`curl -x http://${auth}${exampleHost} https://example.com`)
   lines.push(`curl -x socks5h://${auth}${exampleHost} https://example.com`)
 
-  const tgHost = domain ? "127.0.0.1" : host
-  const tgPort = String(port)
+  const tgHost = domain ? "127.0.0.1" : (directDomain || host)
+  const tgPort = String(domain ? port : (directDomain ? (publicPort || port) : port))
   const tgUser = o.username || "(无)"
   const tgPass = o.password || "(无)"
   if ($("tgHost")) {
@@ -180,26 +187,30 @@ function renderClientInfo() {
     $("tgPort").textContent = tgPort
     $("tgUser").textContent = tgUser
     $("tgPass").textContent = tgPass
+    const desktopTitle = $("tgDesktopTitle")
+    if (desktopTitle) desktopTitle.textContent = domain ? "电脑端（本地隧道）" : (directDomain ? "Telegram（公网直连）" : "Telegram")
     const mobileGroup = $("tgMobileGroup")
-    if (mobileGroup) mobileGroup.style.display = directDomain ? "" : "none"
+    if (mobileGroup) mobileGroup.style.display = domain && directDomain ? "" : "none"
     if (directDomain) {
       $("tgMobileHost").textContent = directDomain
       $("tgMobilePort").textContent = publicPort ? String(publicPort) : "(未配置端口)"
       $("tgMobileUser").textContent = tgUser
       $("tgMobilePass").textContent = tgPass
     }
-    $("tgNote").textContent = (domain
-      ? `电脑端先运行上面的隧道命令，再在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。端口就是本机隧道端口；若本机 1080 被占用，把命令里的 --url 端口和这里一起改。`
-      : `在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。`) +
-      (directDomain ? ` 手机端直接填「手机端（公网直连）」里的域名和端口即可。` : " 手机端需要公网端口放行后才能直连。")
+    $("tgNote").textContent = domain
+      ? `电脑端先运行上面的隧道命令，再在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。端口就是本机隧道端口；若本机 1080 被占用，把命令里的 --url 端口和这里一起改。` +
+        (directDomain ? ` 手机端直接填「手机端（公网直连）」里的域名和端口即可。` : "")
+      : directDomain
+        ? `在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写，电脑端和手机端通用。`
+        : `在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。 手机端需要公网端口放行后才能直连。`
   }
   lines.push("")
-  lines.push("Telegram SOCKS5（电脑端本地隧道）:")
+  lines.push(domain ? "Telegram SOCKS5（电脑端本地隧道）:" : "Telegram SOCKS5（公网直连）:")
   lines.push(`  服务器: ${tgHost}`)
   lines.push(`  端口:   ${tgPort}`)
   lines.push(`  用户名: ${tgUser}`)
   lines.push(`  密码:   ${tgPass}`)
-  if (directDomain) {
+  if (domain && directDomain) {
     lines.push("Telegram SOCKS5（手机端公网直连）:")
     lines.push(`  服务器: ${directDomain}`)
     lines.push(`  端口:   ${publicPort || "(未配置)"}`)
