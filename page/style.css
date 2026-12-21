@@ -103,6 +103,12 @@ button:disabled { opacity: 0.5; cursor: default; }
 .hidden { display: none; }
 .client-box { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
 .client-box .k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.tg-box { margin-bottom: 10px; }
+.tg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+.tg-grid > div { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.tg-grid span { flex: 0 0 44px; color: var(--muted); font-size: 12px; }
+.tg-grid b { min-width: 0; font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
+#tgNote { margin: 8px 0 0; }
 .code {
   margin: 0 0 8px;
   padding: 8px;
