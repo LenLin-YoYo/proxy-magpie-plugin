@@ -11,6 +11,8 @@ export const DEFAULTS = Object.freeze({
   enabled: true,
   showConnections: true,
   publicDomain: "",
+  directDomain: "",
+  publicPort: 0,
 })
 
 export function isLoopbackHost(host) {
@@ -79,6 +81,12 @@ export function normalizeConfig(options, env = process.env) {
     .replace(/^https?:\/\//i, "")
     .replace(/\/+$/, "")
 
+  const directDomain = String(pick("directDomain", "PROXY_DIRECT_DOMAIN") ?? DEFAULTS.directDomain)
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "")
+  const publicPort = toInt(pick("publicPort", "PROXY_PUBLIC_PORT"), DEFAULTS.publicPort, 0, 65535)
+
   const socks5 = toBool(pick("socks5", "SOCKS5_SOCKS5"), DEFAULTS.socks5)
   const http = toBool(pick("http", "SOCKS5_HTTP"), DEFAULTS.http)
   if (!socks5 && !http) {
@@ -99,6 +107,8 @@ export function normalizeConfig(options, env = process.env) {
     enabled: toBool(pick("enabled", "PROXY_ENABLED"), DEFAULTS.enabled),
     showConnections: toBool(pick("showConnections", "PROXY_SHOW_CONNECTIONS"), DEFAULTS.showConnections),
     publicDomain,
+    directDomain,
+    publicPort,
   }
 }
 

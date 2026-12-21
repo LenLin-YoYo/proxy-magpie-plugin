@@ -70,6 +70,8 @@ function fillForm(o) {
   $("listen").value = o.listen ?? "127.0.0.1"
   $("port").value = o.port ?? 1080
   $("publicDomain").value = o.publicDomain ?? ""
+  $("directDomain").value = o.directDomain ?? ""
+  $("publicPort").value = o.publicPort || ""
   $("socks5").checked = o.socks5 !== false
   $("http").checked = o.http !== false
   $("username").value = o.username ?? ""
@@ -94,6 +96,8 @@ function collectForm() {
     listen: $("listen").value.trim() || "127.0.0.1",
     port: numVal("port", 1080),
     publicDomain: $("publicDomain").value.trim(),
+    directDomain: $("directDomain").value.trim(),
+    publicPort: numVal("publicPort", 0),
     socks5: $("socks5").checked,
     http: $("http").checked,
     username: $("username").value,
@@ -141,10 +145,14 @@ function renderClientInfo() {
   const port = (currentState && currentState.listening && currentState.listening.port) || o.port || 1080
   const host = o.listen && o.listen !== "0.0.0.0" && o.listen !== "::" ? o.listen : "<服务器地址>"
   const domain = String((currentState && currentState.publicDomain) || o.publicDomain || "").trim()
+  const directDomain = String((currentState && currentState.directDomain) || o.directDomain || "").trim()
+  const publicPort = Number((currentState && currentState.publicPort) || o.publicPort || 0)
   const auth = o.username || o.password ? `${encodeURIComponent(o.username || "")}:${encodeURIComponent(o.password || "")}@` : ""
   const lines = []
   const stDomain = $("stDomain")
   if (stDomain) stDomain.textContent = domain || "—"
+  const stDirectDomain = $("stDirectDomain")
+  if (stDirectDomain) stDirectDomain.textContent = directDomain ? `${directDomain}:${publicPort || "?"}` : "—"
 
   let exampleHost = `${host}:${port}`
   if (domain) {
@@ -172,16 +180,32 @@ function renderClientInfo() {
     $("tgPort").textContent = tgPort
     $("tgUser").textContent = tgUser
     $("tgPass").textContent = tgPass
-    $("tgNote").textContent = domain
-      ? `电脑端先运行上面的隧道命令，再在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。端口就是本机隧道端口；若本机 1080 被占用，把命令里的 --url 端口和这里一起改。手机端需要公网 1080 放行后才能直连。`
-      : `在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。`
+    const mobileGroup = $("tgMobileGroup")
+    if (mobileGroup) mobileGroup.style.display = directDomain ? "" : "none"
+    if (directDomain) {
+      $("tgMobileHost").textContent = directDomain
+      $("tgMobilePort").textContent = publicPort ? String(publicPort) : "(未配置端口)"
+      $("tgMobileUser").textContent = tgUser
+      $("tgMobilePass").textContent = tgPass
+    }
+    $("tgNote").textContent = (domain
+      ? `电脑端先运行上面的隧道命令，再在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。端口就是本机隧道端口；若本机 1080 被占用，把命令里的 --url 端口和这里一起改。`
+      : `在 Telegram → 设置 → 高级 → 连接类型 → 使用自定义代理 → 添加代理 → SOCKS5 中按上面四项填写。`) +
+      (directDomain ? ` 手机端直接填「手机端（公网直连）」里的域名和端口即可。` : " 手机端需要公网端口放行后才能直连。")
   }
   lines.push("")
-  lines.push("Telegram SOCKS5:")
+  lines.push("Telegram SOCKS5（电脑端本地隧道）:")
   lines.push(`  服务器: ${tgHost}`)
   lines.push(`  端口:   ${tgPort}`)
   lines.push(`  用户名: ${tgUser}`)
   lines.push(`  密码:   ${tgPass}`)
+  if (directDomain) {
+    lines.push("Telegram SOCKS5（手机端公网直连）:")
+    lines.push(`  服务器: ${directDomain}`)
+    lines.push(`  端口:   ${publicPort || "(未配置)"}`)
+    lines.push(`  用户名: ${tgUser}`)
+    lines.push(`  密码:   ${tgPass}`)
+  }
   el.textContent = lines.join("\n")
 }
 

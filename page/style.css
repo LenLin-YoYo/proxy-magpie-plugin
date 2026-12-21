@@ -104,6 +104,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .client-box { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
 .client-box .k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
 .tg-box { margin-bottom: 10px; }
+.tg-group + .tg-group { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.tg-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
 .tg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
 .tg-grid > div { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .tg-grid span { flex: 0 0 44px; color: var(--muted); font-size: 12px; }

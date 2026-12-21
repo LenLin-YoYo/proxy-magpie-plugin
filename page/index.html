@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>代理面板</title>
-  <link rel="stylesheet" href="style.css?v=0.2.5">
+  <link rel="stylesheet" href="style.css?v=0.2.6">
   <script src="_magpie/bridge.js"></script>
-  <script src="app.js?v=0.2.5" defer></script>
+  <script src="app.js?v=0.2.6" defer></script>
 </head>
 <body>
   <main>
@@ -37,6 +37,7 @@
         <div class="stat"><div class="k">运行时长</div><div class="v" id="stUptime">—</div></div>
         <div class="stat"><div class="k">已拒绝 / 失败</div><div class="v" id="stRejected">—</div></div>
         <div class="stat wide"><div class="k">公网域名</div><div class="v" id="stDomain">—</div></div>
+        <div class="stat wide"><div class="k">手机端直连入口</div><div class="v" id="stDirectDomain">—</div></div>
       </div>
       <p class="small muted" id="heartbeat"></p>
     </section>
@@ -55,8 +56,16 @@
           </label>
         </div>
         <div class="field-row single">
-          <label>公网域名（可选）
+          <label>公网域名（可选，Cloudflare 隧道入口）
             <input type="text" id="publicDomain" autocomplete="off" spellcheck="false" placeholder="例如 s5.lin68.kdns.fr">
+          </label>
+        </div>
+        <div class="field-row">
+          <label>手机端直连域名（可选）
+            <input type="text" id="directDomain" autocomplete="off" spellcheck="false" placeholder="例如 s5d.lin68.kdns.fr">
+          </label>
+          <label>手机端公网端口（可选）
+            <input type="number" id="publicPort" min="0" max="65535" placeholder="例如 49191">
           </label>
         </div>
         <p class="small muted hint">监听非回环地址（如 0.0.0.0）时必须设置用户名和密码，否则会拒绝启动。</p>
@@ -108,11 +117,23 @@
       </div>
       <div class="client-box tg-box">
         <div class="k">Telegram SOCKS5 填写</div>
-        <div class="tg-grid">
-          <div><span>服务器</span><b id="tgHost">—</b></div>
-          <div><span>端口</span><b id="tgPort">—</b></div>
-          <div><span>用户名</span><b id="tgUser">—</b></div>
-          <div><span>密码</span><b id="tgPass">—</b></div>
+        <div class="tg-group">
+          <div class="tg-title">电脑端（本地隧道）</div>
+          <div class="tg-grid">
+            <div><span>服务器</span><b id="tgHost">—</b></div>
+            <div><span>端口</span><b id="tgPort">—</b></div>
+            <div><span>用户名</span><b id="tgUser">—</b></div>
+            <div><span>密码</span><b id="tgPass">—</b></div>
+          </div>
+        </div>
+        <div class="tg-group" id="tgMobileGroup" style="display:none">
+          <div class="tg-title">手机端（公网直连）</div>
+          <div class="tg-grid">
+            <div><span>服务器</span><b id="tgMobileHost">—</b></div>
+            <div><span>端口</span><b id="tgMobilePort">—</b></div>
+            <div><span>用户名</span><b id="tgMobileUser">—</b></div>
+            <div><span>密码</span><b id="tgMobilePass">—</b></div>
+          </div>
         </div>
         <p class="small muted" id="tgNote"></p>
       </div>
