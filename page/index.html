@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>代理面板</title>
-  <link rel="stylesheet" href="style.css?v=0.2.3">
+  <link rel="stylesheet" href="style.css?v=0.2.4">
   <script src="_magpie/bridge.js"></script>
-  <script src="app.js?v=0.2.3" defer></script>
+  <script src="app.js?v=0.2.4" defer></script>
 </head>
 <body>
   <main>
@@ -36,6 +36,7 @@
         <div class="stat"><div class="k">上传 / 下载</div><div class="v" id="stTraffic">—</div></div>
         <div class="stat"><div class="k">运行时长</div><div class="v" id="stUptime">—</div></div>
         <div class="stat"><div class="k">已拒绝 / 失败</div><div class="v" id="stRejected">—</div></div>
+        <div class="stat wide"><div class="k">公网域名</div><div class="v" id="stDomain">—</div></div>
       </div>
       <p class="small muted" id="heartbeat"></p>
     </section>
@@ -51,6 +52,11 @@
           </label>
           <label>端口
             <input type="number" id="port" min="1" max="65535" step="1">
+          </label>
+        </div>
+        <div class="field-row single">
+          <label>公网域名（可选）
+            <input type="text" id="publicDomain" autocomplete="off" spellcheck="false" placeholder="例如 s5.lin68.kdns.fr">
           </label>
         </div>
         <p class="small muted hint">监听非回环地址（如 0.0.0.0）时必须设置用户名和密码，否则会拒绝启动。</p>

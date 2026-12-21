@@ -102,3 +102,8 @@ test("isLoopbackHost", () => {
     assert.equal(isLoopbackHost(h), false, h)
   }
 })
+
+test("publicDomain is trimmed and protocol/slash stripped", () => {
+  assert.equal(normalizeConfig({ publicDomain: " https://s5.lin68.kdns.fr/ " }, {}).publicDomain, "s5.lin68.kdns.fr")
+  assert.equal(normalizeConfig({}, {}).publicDomain, "")
+})

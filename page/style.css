@@ -39,7 +39,8 @@ header h1 { font-size: 18px; margin: 0; }
   padding: 12px 14px;
   margin-bottom: 12px;
 }
-h2 { font-size: 14px; margin: 0 0 10px; }
+h2 { font-size: 14px; margin: 0 0 10px; line-height: 1.5; }
+.row-between h2 { margin: 0; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 button {
   border: 1px solid var(--border);
@@ -67,6 +68,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat { border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; background: var(--bg); }
 .stat .k { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.stat.wide { grid-column: 1 / -1; }
 .stat .v { font-size: 13px; font-weight: 600; word-break: break-all; }
 .card label { display: block; margin-bottom: 8px; font-size: 13px; }
 .card label.check { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
@@ -83,6 +85,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   font-size: 13px;
 }
 .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; margin-bottom: 8px; }
+.field-row.single { grid-template-columns: 1fr; }
 .field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 同行的字段统一成纵向 flex：标签在上、控件在下，保证左右两列基线对齐 */
 #configForm .field-row > label { display: flex; flex-direction: column; margin-bottom: 0; min-width: 0; }

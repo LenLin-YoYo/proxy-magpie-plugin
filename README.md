@@ -62,6 +62,7 @@ ss -tlnp | grep 1080
 | `maxConnections` | `200` | 最大并发隧道数 |
 | `connectTimeoutMs` | `10000` | 连接目标超时（毫秒） |
 | `idleTimeoutSec` | `0` | 空闲超时（秒），`0` 表示不启用 |
+| `publicDomain` | `""` | 公网访问域名（仅展示用，例如 `s5.lin68.kdns.fr`），会显示在面板状态与客户端连接信息中 |
 
 也可以用环境变量兜底（在对应选项未设置时生效）：
 `SOCKS5_LISTEN`、`SOCKS5_PORT`、`SOCKS5_USER`、`SOCKS5_PASS`、`SOCKS5_MAX_CONNECTIONS`、`SOCKS5_CONNECT_TIMEOUT_MS`、`SOCKS5_IDLE_TIMEOUT_SEC`、`SOCKS5_SOCKS5`、`SOCKS5_HTTP`、`PROXY_ENABLED`、`PROXY_SHOW_CONNECTIONS`。

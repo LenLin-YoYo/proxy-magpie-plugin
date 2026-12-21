@@ -27,7 +27,7 @@ import {
 } from "./src/store.mjs"
 import { runSelfTest } from "./src/selftest.mjs"
 
-const VERSION = "0.2.0"
+const VERSION = "0.2.4"
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
 const POLL_MS = 1000
 const HEARTBEAT_MS = 5000
@@ -110,6 +110,7 @@ export default async function ProxyPlugin(input, options) {
     error: rt.error,
     protocols: rt.cfg ? { socks5: rt.cfg.socks5, http: rt.cfg.http } : null,
     auth: rt.cfg ? rt.cfg.requireAuth : false,
+    publicDomain: rt.cfg ? rt.cfg.publicDomain : "",
     stats: rt.stats ? snapshotStats(rt.stats, { showConnections: rt.showConnections }) : null,
     lastCmd: rt.lastCmdResult,
     uptimeSec: Math.max(0, Math.round((Date.now() - rt.startedAt) / 1000)),

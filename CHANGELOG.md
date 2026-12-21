@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 — 2026-12-21
+
+- 新增 `publicDomain` 选项：在面板「运行状态」和「客户端连接信息」中展示绑定的公网域名及 Cloudflare 隧道接入命令。
+- 修复状态卡标题「运行状态」与右侧「停止代理」按钮垂直不居中的问题。
+
 ## 0.2.0 — 2026-12-21
 
 - Renamed project to `proxy-magpie-plugin` (repository: `LenLin-YoYo/proxy-magpie-plugin`).

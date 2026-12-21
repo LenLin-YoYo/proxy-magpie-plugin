@@ -69,6 +69,7 @@ function fillForm(o) {
   $("enabled").checked = o.enabled !== false
   $("listen").value = o.listen ?? "127.0.0.1"
   $("port").value = o.port ?? 1080
+  $("publicDomain").value = o.publicDomain ?? ""
   $("socks5").checked = o.socks5 !== false
   $("http").checked = o.http !== false
   $("username").value = o.username ?? ""
@@ -92,6 +93,7 @@ function collectForm() {
     enabled: $("enabled").checked,
     listen: $("listen").value.trim() || "127.0.0.1",
     port: numVal("port", 1080),
+    publicDomain: $("publicDomain").value.trim(),
     socks5: $("socks5").checked,
     http: $("http").checked,
     username: $("username").value,
@@ -138,14 +140,28 @@ function renderClientInfo() {
   const o = optsCache || {}
   const port = (currentState && currentState.listening && currentState.listening.port) || o.port || 1080
   const host = o.listen && o.listen !== "0.0.0.0" && o.listen !== "::" ? o.listen : "<服务器地址>"
+  const domain = String((currentState && currentState.publicDomain) || o.publicDomain || "").trim()
   const auth = o.username || o.password ? `${encodeURIComponent(o.username || "")}:${encodeURIComponent(o.password || "")}@` : ""
   const lines = []
-  lines.push(`SOCKS5:      ${host}:${port}`)
-  lines.push(`HTTP/HTTPS:  http://${host}:${port}`)
+  const stDomain = $("stDomain")
+  if (stDomain) stDomain.textContent = domain || "—"
+
+  let exampleHost = `${host}:${port}`
+  if (domain) {
+    lines.push(`公网域名:    ${domain}（Cloudflare 隧道）`)
+    lines.push(`隧道命令:    cloudflared access tcp --hostname ${domain} --url 127.0.0.1:${port}`)
+    lines.push("")
+    lines.push(`SOCKS5:      127.0.0.1:${port}（先运行上面的隧道命令）`)
+    lines.push(`HTTP/HTTPS:  http://127.0.0.1:${port}（先运行上面的隧道命令）`)
+    exampleHost = `127.0.0.1:${port}`
+  } else {
+    lines.push(`SOCKS5:      ${host}:${port}`)
+    lines.push(`HTTP/HTTPS:  http://${host}:${port}`)
+  }
   if (o.username || o.password) lines.push(`认证:        用户名 ${o.username || "(空)"} / 密码 ${o.password ? "(已设置)" : "(空)"}`)
   lines.push("")
-  lines.push(`curl -x http://${auth}${host}:${port} https://example.com`)
-  lines.push(`curl -x socks5h://${auth}${host}:${port} https://example.com`)
+  lines.push(`curl -x http://${auth}${exampleHost} https://example.com`)
+  lines.push(`curl -x socks5h://${auth}${exampleHost} https://example.com`)
   el.textContent = lines.join("\n")
 }
 
