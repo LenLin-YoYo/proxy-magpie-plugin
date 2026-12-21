@@ -68,9 +68,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 .stat { border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; background: var(--bg); }
 .stat .k { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
 .stat .v { font-size: 13px; font-weight: 600; word-break: break-all; }
-form label { display: block; margin-bottom: 8px; font-size: 13px; }
-form label.check { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-form input[type="text"], form input[type="number"], form input[type="password"] {
+.card label { display: block; margin-bottom: 8px; font-size: 13px; }
+.card label.check { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.card input[type="text"], .card input[type="number"], .card input[type="password"] {
+  height: 30px;
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -78,16 +79,20 @@ form input[type="text"], form input[type="number"], form input[type="password"] 
   color: var(--fg);
   width: 100%;
   min-width: 0;
-  margin-top: 3px;
+  margin-top: 4px;
+  font-size: 13px;
 }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.field-row.three { grid-template-columns: repeat(3, 1fr); }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; margin-bottom: 8px; }
+.field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 同行的字段统一成纵向 flex：标签在上、控件在下，保证左右两列基线对齐 */
+#configForm .field-row > label { display: flex; flex-direction: column; margin-bottom: 0; min-width: 0; }
 @media (max-width: 640px) {
   .field-row, .field-row.three { grid-template-columns: 1fr; }
 }
 .check-row { display: flex; gap: 16px; flex-wrap: wrap; margin: 6px 0 10px; }
-.inline { display: flex; gap: 6px; align-items: flex-end; }
-.inline input { flex: 1; }
+.inline { display: flex; gap: 6px; align-items: stretch; min-width: 0; margin-top: 4px; }
+#configForm .inline input { flex: 1 1 0; width: 0; min-width: 0; margin-top: 0; }
+#configForm .inline button { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 8px; white-space: nowrap; }
 .hint { margin: -2px 0 8px; }
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 .alert { padding: 8px 10px; border-radius: 8px; margin: 0 0 12px; white-space: pre-wrap; }
