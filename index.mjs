@@ -27,7 +27,7 @@ import {
 } from "./src/store.mjs"
 import { runSelfTest } from "./src/selftest.mjs"
 
-const VERSION = "0.2.7"
+const VERSION = "0.2.8"
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
 const POLL_MS = 1000
 const HEARTBEAT_MS = 5000

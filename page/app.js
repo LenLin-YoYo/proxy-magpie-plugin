@@ -69,7 +69,6 @@ function fillForm(o) {
   $("enabled").checked = o.enabled !== false
   $("listen").value = o.listen ?? "127.0.0.1"
   $("port").value = o.port ?? 1080
-  $("publicDomain").value = o.publicDomain ?? ""
   $("directDomain").value = o.directDomain ?? ""
   $("publicPort").value = o.publicPort || ""
   $("socks5").checked = o.socks5 !== false
@@ -95,7 +94,6 @@ function collectForm() {
     enabled: $("enabled").checked,
     listen: $("listen").value.trim() || "127.0.0.1",
     port: numVal("port", 1080),
-    publicDomain: $("publicDomain").value.trim(),
     directDomain: $("directDomain").value.trim(),
     publicPort: numVal("publicPort", 0),
     socks5: $("socks5").checked,
@@ -149,8 +147,6 @@ function renderClientInfo() {
   const publicPort = Number((currentState && currentState.publicPort) || o.publicPort || 0)
   const auth = o.username || o.password ? `${encodeURIComponent(o.username || "")}:${encodeURIComponent(o.password || "")}@` : ""
   const lines = []
-  const stDomain = $("stDomain")
-  if (stDomain) stDomain.textContent = domain || "—"
   const stDirectDomain = $("stDirectDomain")
   if (stDirectDomain) stDirectDomain.textContent = directDomain ? `${directDomain}:${publicPort || "?"}` : "—"
 
@@ -164,7 +160,7 @@ function renderClientInfo() {
     exampleHost = `127.0.0.1:${port}`
   } else if (directDomain) {
     const dp = publicPort || port
-    lines.push(`公网域名:    ${directDomain}（直连）`)
+    lines.push(`公网入口:    ${directDomain}:${dp}`)
     lines.push("")
     lines.push(`SOCKS5:      ${directDomain}:${dp}`)
     lines.push(`HTTP/HTTPS:  http://${directDomain}:${dp}`)
