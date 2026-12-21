@@ -74,6 +74,8 @@ test("stats tracks active/recent connections and protocol counters", () => {
   assert.equal(stats.active.size, 0)
   assert.equal(stats.recent.length, 1)
   assert.equal(stats.recent[0].bytesDown, 20)
+  const recentSnap = snapshotStats(stats).recent[0]
+  assert.ok(recentSnap.endedAt >= recentSnap.startedAt)
 
   // handshake abort before a tunnel opens is not recorded in recent
   const c2 = stats.newConn()

@@ -100,7 +100,9 @@ export function snapshotStats(stats, { showConnections = true, now = Date.now() 
     byProtocol: { ...stats.byProtocol },
     errors: stats.errors.slice(-10),
     connections: showConnections ? [...stats.active.values()].map(mapConn) : [],
-    recent: showConnections ? stats.recent.slice(0, 20).map(mapConn) : [],
+    recent: showConnections
+      ? stats.recent.slice(0, 20).map((c) => ({ ...mapConn(c), endedAt: c.endedAt }))
+      : [],
     startedAt: stats.startedAt,
   }
 }
