@@ -1,0 +1,50 @@
+{
+  "name": "socks5-magpie-plugin",
+  "version": "0.1.0",
+  "description": "Magpie plugin that runs a mixed SOCKS5 + HTTP proxy (including HTTPS CONNECT) inside the magpie plugin host.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "opencode",
+    "opencode-plugin",
+    "socks5",
+    "http-proxy",
+    "https-proxy",
+    "proxy"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LenLin-YoYo/socks5-magpie-plugin.git"
+  },
+  "magpie": {
+    "name": "SOCKS5 / HTTP 代理",
+    "summary": {
+      "zh": "在 magpie 插件宿主里常驻一个 SOCKS5 + HTTP 代理：同一端口同时支持 socks5:// 和 http://（含 HTTPS CONNECT），可选用户名密码认证。",
+      "en": "A SOCKS5 + HTTP proxy running inside the magpie plugin host: one port serves both socks5:// and http:// (including HTTPS CONNECT), with optional username/password auth."
+    },
+    "options": {
+      "listen": "127.0.0.1",
+      "port": 1080,
+      "username": "",
+      "password": ""
+    }
+  }
+}

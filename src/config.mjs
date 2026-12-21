@@ -1,0 +1,77 @@
+export const DEFAULTS = Object.freeze({
+  listen: "127.0.0.1",
+  port: 1080,
+  username: "",
+  password: "",
+  maxConnections: 200,
+  connectTimeoutMs: 10000,
+  idleTimeoutSec: 0,
+  socks5: true,
+  http: true,
+})
+
+export function isLoopbackHost(host) {
+  if (!host) return false
+  const h = String(host).trim().toLowerCase()
+  return (
+    h === "localhost" ||
+    h === "::1" ||
+    h === "[::1]" ||
+    h === "127.0.0.1" ||
+    h === "::ffff:127.0.0.1" ||
+    /^127\./.test(h)
+  )
+}
+
+function toInt(value, fallback, min, max) {
+  if (value === undefined || value === null || value === "") return fallback
+  const n = Number(value)
+  if (!Number.isFinite(n) || Math.trunc(n) !== n) return fallback
+  if (n < min || n > max) return fallback
+  return n
+}
+
+function toBool(value, fallback) {
+  if (value === undefined || value === null || value === "") return fallback
+  if (typeof value === "boolean") return value
+  const s = String(value).trim().toLowerCase()
+  if (["1", "true", "yes", "on"].includes(s)) return true
+  if (["0", "false", "no", "off"].includes(s)) return false
+  return fallback
+}
+
+/**
+ * Normalize plugin options + environment fallbacks into a runtime config.
+ * Throws when asked to listen on a non-loopback address without credentials.
+ */
+export function normalizeConfig(options, env = process.env) {
+  const src = options && typeof options === "object" && !Array.isArray(options) ? options : {}
+  const pick = (key, envKey) => (src[key] !== undefined ? src[key] : env[envKey])
+
+  const listenRaw = pick("listen", "SOCKS5_LISTEN")
+  const listen = String(listenRaw ?? DEFAULTS.listen).trim() || DEFAULTS.listen
+  const port = toInt(pick("port", "SOCKS5_PORT"), DEFAULTS.port, 0, 65535)
+  const username = String(pick("username", "SOCKS5_USER") ?? DEFAULTS.username)
+  const password = String(pick("password", "SOCKS5_PASS") ?? DEFAULTS.password)
+  const requireAuth = username !== "" || password !== ""
+
+  if (!isLoopbackHost(listen) && !requireAuth) {
+    throw new Error(
+      `refusing to listen on non-loopback address ${listen} without username/password ` +
+        `(set both "username" and "password", or listen on 127.0.0.1)`
+    )
+  }
+
+  return {
+    listen,
+    port,
+    username,
+    password,
+    requireAuth,
+    maxConnections: toInt(pick("maxConnections", "SOCKS5_MAX_CONNECTIONS"), DEFAULTS.maxConnections, 1, 100000),
+    connectTimeoutMs: toInt(pick("connectTimeoutMs", "SOCKS5_CONNECT_TIMEOUT_MS"), DEFAULTS.connectTimeoutMs, 100, 600000),
+    idleTimeoutSec: toInt(pick("idleTimeoutSec", "SOCKS5_IDLE_TIMEOUT_SEC"), DEFAULTS.idleTimeoutSec, 0, 86400),
+    socks5: toBool(pick("socks5", "SOCKS5_SOCKS5"), DEFAULTS.socks5),
+    http: toBool(pick("http", "SOCKS5_HTTP"), DEFAULTS.http),
+  }
+}
