@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>代理面板</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_magpie/bridge.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-row">
+        <h1>代理面板</h1>
+        <span class="badge gray" id="stateBadge">读取中…</span>
+      </div>
+      <p class="sub" id="subtitle">正在读取状态…</p>
+    </header>
+
+    <p class="alert error hidden" id="errorBox"></p>
+
+    <section class="card">
+      <div class="row-between">
+        <h2>运行状态</h2>
+        <div class="btn-row">
+          <button id="toggleBtn" type="button">停止代理</button>
+        </div>
+      </div>
+      <div class="grid" id="statGrid">
+        <div class="stat"><div class="k">监听地址</div><div class="v" id="stListen">—</div></div>
+        <div class="stat"><div class="k">协议</div><div class="v" id="stProto">—</div></div>
+        <div class="stat"><div class="k">认证</div><div class="v" id="stAuth">—</div></div>
+        <div class="stat"><div class="k">活跃连接</div><div class="v" id="stActive">—</div></div>
+        <div class="stat"><div class="k">累计连接</div><div class="v" id="stTotal">—</div></div>
+        <div class="stat"><div class="k">上传 / 下载</div><div class="v" id="stTraffic">—</div></div>
+        <div class="stat"><div class="k">运行时长</div><div class="v" id="stUptime">—</div></div>
+        <div class="stat"><div class="k">已拒绝 / 失败</div><div class="v" id="stRejected">—</div></div>
+      </div>
+      <p class="small muted" id="heartbeat"></p>
+    </section>
+
+    <section class="card">
+      <h2>配置</h2>
+      <div id="configForm">
+        <label class="check"><input type="checkbox" id="enabled"> 启用代理</label>
+
+        <div class="field-row">
+          <label>监听地址
+            <input type="text" id="listen" placeholder="127.0.0.1 / 0.0.0.0" autocomplete="off" spellcheck="false">
+          </label>
+          <label>端口
+            <input type="number" id="port" min="1" max="65535" step="1">
+          </label>
+        </div>
+        <p class="small muted hint">监听非回环地址（如 0.0.0.0）时必须设置用户名和密码，否则会拒绝启动。</p>
+
+        <div class="check-row">
+          <label class="check"><input type="checkbox" id="socks5"> SOCKS5 代理</label>
+          <label class="check"><input type="checkbox" id="http"> HTTP / HTTPS 代理</label>
+        </div>
+
+        <div class="field-row">
+          <label>用户名
+            <input type="text" id="username" autocomplete="off" spellcheck="false" placeholder="可选">
+          </label>
+          <label>密码
+            <div class="inline">
+              <input type="password" id="password" autocomplete="new-password">
+              <button type="button" id="showPass" class="mini" title="显示/隐藏密码">显示</button>
+              <button type="button" id="genPass" class="mini" title="生成随机密码">随机</button>
+            </div>
+          </label>
+        </div>
+
+        <div class="field-row three">
+          <label>并发上限
+            <input type="number" id="maxConnections" min="1" max="100000" step="1">
+          </label>
+          <label>连接超时 (ms)
+            <input type="number" id="connectTimeoutMs" min="100" max="600000" step="100">
+          </label>
+          <label>空闲超时 (s)
+            <input type="number" id="idleTimeoutSec" min="0" max="86400" step="1">
+          </label>
+        </div>
+
+        <label class="check"><input type="checkbox" id="showConnections"> 在面板显示连接目标（仅内存，不落盘）</label>
+
+        <div class="actions">
+          <button type="button" id="saveBtn" class="primary">保存并应用</button>
+          <span class="small muted" id="msg"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>操作</h2>
+      <div class="btn-row wrap">
+        <button id="selfTestBtn" type="button">自检</button>
+        <button id="resetBtn" type="button">重置统计</button>
+      </div>
+      <div class="client-box">
+        <div class="k">客户端连接信息</div>
+        <pre id="clientInfo" class="code">—</pre>
+        <button type="button" id="copyBtn" class="mini">复制</button>
+      </div>
+      <p class="small muted" id="cmdResult"></p>
+    </section>
+
+    <section class="card">
+      <h2>活跃连接</h2>
+      <div id="connTable"><p class="muted small">—</p></div>
+    </section>
+
+    <section class="card">
+      <h2>最近关闭</h2>
+      <div id="recentTable"><p class="muted small">—</p></div>
+    </section>
+
+    <section class="card">
+      <h2>最近错误</h2>
+      <div id="errorList"><p class="muted small">—</p></div>
+    </section>
+  </main>
+  <input type="text" id="copyHelper" class="copy-helper" tabindex="-1" aria-hidden="true">
+</body>
+</html>

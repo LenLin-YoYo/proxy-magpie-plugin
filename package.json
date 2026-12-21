@@ -1,13 +1,14 @@
 {
-  "name": "socks5-magpie-plugin",
-  "version": "0.1.0",
-  "description": "Magpie plugin that runs a mixed SOCKS5 + HTTP proxy (including HTTPS CONNECT) inside the magpie plugin host.",
+  "name": "proxy-magpie-plugin",
+  "version": "0.2.0",
+  "description": "Magpie plugin that runs a mixed SOCKS5 + HTTP/HTTPS proxy inside the magpie plugin host, with a built-in management page.",
   "type": "module",
   "main": "./index.mjs",
   "exports": "./index.mjs",
   "files": [
     "index.mjs",
     "src",
+    "page",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -19,12 +20,11 @@
   "keywords": [
     "magpie",
     "magpie-plugin",
-    "opencode",
-    "opencode-plugin",
     "socks5",
     "http-proxy",
     "https-proxy",
-    "proxy"
+    "proxy",
+    "panel"
   ],
   "license": "MIT",
   "engines": {
@@ -32,19 +32,34 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/LenLin-YoYo/socks5-magpie-plugin.git"
+    "url": "https://github.com/LenLin-YoYo/proxy-magpie-plugin.git"
   },
   "magpie": {
-    "name": "SOCKS5 / HTTP 代理",
+    "name": "代理面板",
+    "icon": "page/icon.svg",
     "summary": {
-      "zh": "在 magpie 插件宿主里常驻一个 SOCKS5 + HTTP 代理：同一端口同时支持 socks5:// 和 http://（含 HTTPS CONNECT），可选用户名密码认证。",
-      "en": "A SOCKS5 + HTTP proxy running inside the magpie plugin host: one port serves both socks5:// and http:// (including HTTPS CONNECT), with optional username/password auth."
+      "zh": "在 magpie 插件宿主里常驻一个 SOCKS5 + HTTP/HTTPS 代理，带独立管理页面（状态/配置/启停/自检/连接管理），配置改动热生效。",
+      "en": "A SOCKS5 + HTTP/HTTPS proxy running inside the magpie plugin host, with a management page (status, config, start/stop, self-test, connections) that hot-applies changes."
     },
+    "page": {
+      "title": "代理面板",
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "titles": { "zh": "代理面板", "en": "Proxy" }
+    },
+    "permissions": [],
     "options": {
       "listen": "127.0.0.1",
       "port": 1080,
       "username": "",
-      "password": ""
+      "password": "",
+      "socks5": true,
+      "http": true,
+      "enabled": true,
+      "showConnections": true,
+      "maxConnections": 200,
+      "connectTimeoutMs": 10000,
+      "idleTimeoutSec": 0
     }
   }
 }

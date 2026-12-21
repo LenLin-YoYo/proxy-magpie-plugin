@@ -46,9 +46,10 @@ export function connectTcp(host, port, timeoutMs) {
 
 /**
  * Wire two connected sockets together (bidirectional), with optional idle
- * timeout and byte counters. `state.active` is decremented once on teardown.
+ * timeout and byte counters. `conn` (when passed) is removed from the stats
+ * registry once on teardown.
  */
-export function pipeSockets(client, upstream, cfg, state, log) {
+export function pipeSockets(client, upstream, cfg, stats, log, conn) {
   let done = false
   let idleTimer = null
 
@@ -59,7 +60,7 @@ export function pipeSockets(client, upstream, cfg, state, log) {
       clearTimeout(idleTimer)
       idleTimer = null
     }
-    if (state && typeof state.active === "number") state.active = Math.max(0, state.active - 1)
+    if (stats && conn) stats.closeConn(conn)
     try {
       client.destroy()
     } catch {}
@@ -88,12 +89,14 @@ export function pipeSockets(client, upstream, cfg, state, log) {
     upstream.on("data", bump)
     bump()
   }
-  if (state) {
+  if (stats) {
     client.on("data", (d) => {
-      state.bytesUp += d.length
+      stats.bytesUp += d.length
+      if (conn) conn.bytesUp += d.length
     })
     upstream.on("data", (d) => {
-      state.bytesDown += d.length
+      stats.bytesDown += d.length
+      if (conn) conn.bytesDown += d.length
     })
   }
 

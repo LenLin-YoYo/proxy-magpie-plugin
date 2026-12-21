@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { mapConnectError, SOCKS5_REPLY } from "../src/socks5.mjs"
 import { ipv6ToString, parseHostPort, parseBasicAuth, safeEqual } from "../src/util.mjs"
 import { looksLikeHttp } from "../src/server.mjs"
+import { createStats, snapshotStats } from "../src/stats.mjs"
 
 test("mapConnectError maps common failures to RFC 1928 reply codes", () => {
   assert.equal(mapConnectError({ code: "ECONNREFUSED" }), SOCKS5_REPLY.CONNECTION_REFUSED)
@@ -49,4 +50,42 @@ test("safeEqual compares strings safely", () => {
   assert.equal(safeEqual("abc", "abc"), true)
   assert.equal(safeEqual("abc", "abd"), false)
   assert.equal(safeEqual("abc", "abcd"), false)
+})
+
+test("stats tracks active/recent connections and protocol counters", () => {
+  const stats = createStats()
+  const c1 = stats.newConn()
+  stats.openConn(c1, "socks5", "example.com", 443, { destroy() {} })
+  c1.bytesUp = 10
+  c1.bytesDown = 20
+  assert.equal(stats.active.size, 1)
+  assert.equal(stats.byProtocol.socks5, 1)
+
+  const snap = snapshotStats(stats)
+  assert.equal(snap.active, 1)
+  assert.equal(snap.connections.length, 1)
+  assert.equal(snap.connections[0].host, "example.com")
+
+  const hidden = snapshotStats(stats, { showConnections: false })
+  assert.equal(hidden.connections.length, 0)
+  assert.equal(hidden.active, 1)
+
+  stats.closeConn(c1)
+  assert.equal(stats.active.size, 0)
+  assert.equal(stats.recent.length, 1)
+  assert.equal(stats.recent[0].bytesDown, 20)
+
+  // handshake abort before a tunnel opens is not recorded in recent
+  const c2 = stats.newConn()
+  stats.closeConn(c2)
+  assert.equal(stats.recent.length, 1)
+})
+
+test("stats accumulates errors with a cap", () => {
+  const stats = createStats()
+  for (let i = 0; i < 30; i++) stats.addError(`err-${i}`)
+  assert.equal(stats.errors.length, 20)
+  assert.equal(stats.errors[0].message, "err-10")
+  const snap = snapshotStats(stats)
+  assert.equal(snap.errors.length, 10)
 })

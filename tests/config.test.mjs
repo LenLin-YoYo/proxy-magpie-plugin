@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { normalizeConfig, isLoopbackHost } from "../src/config.mjs"
+import { normalizeConfig, isLoopbackHost, needsListenerRestart } from "../src/config.mjs"
 
 test("defaults are safe (loopback, no auth, port 1080)", () => {
   const cfg = normalizeConfig({}, {})
@@ -9,6 +9,8 @@ test("defaults are safe (loopback, no auth, port 1080)", () => {
   assert.equal(cfg.requireAuth, false)
   assert.equal(cfg.socks5, true)
   assert.equal(cfg.http, true)
+  assert.equal(cfg.enabled, true)
+  assert.equal(cfg.showConnections, true)
 })
 
 test("non-loopback listen without credentials is refused", () => {
@@ -27,6 +29,27 @@ test("username alone still requires auth", () => {
   assert.equal(cfg.requireAuth, true)
 })
 
+test("at least one protocol must be enabled", () => {
+  assert.throws(() => normalizeConfig({ socks5: false, http: false }, {}), /at least one protocol/)
+})
+
+test("credentials longer than 255 bytes are rejected", () => {
+  assert.throws(
+    () => normalizeConfig({ username: "u".repeat(256), password: "p" }, {}),
+    /255 bytes/
+  )
+  assert.throws(
+    () => normalizeConfig({ username: "u", password: "p".repeat(256) }, {}),
+    /255 bytes/
+  )
+})
+
+test("enabled and showConnections parse booleans", () => {
+  const cfg = normalizeConfig({ enabled: "false", showConnections: 0 }, {})
+  assert.equal(cfg.enabled, false)
+  assert.equal(cfg.showConnections, false)
+})
+
 test("environment fallback when options are absent", () => {
   const cfg = normalizeConfig(
     {},
@@ -36,12 +59,16 @@ test("environment fallback when options are absent", () => {
       SOCKS5_USER: "eu",
       SOCKS5_PASS: "ep",
       SOCKS5_HTTP: "0",
+      PROXY_ENABLED: "0",
+      PROXY_SHOW_CONNECTIONS: "0",
     }
   )
   assert.equal(cfg.port, 2080)
   assert.equal(cfg.username, "eu")
   assert.equal(cfg.requireAuth, true)
   assert.equal(cfg.http, false)
+  assert.equal(cfg.enabled, false)
+  assert.equal(cfg.showConnections, false)
 })
 
 test("options take precedence over environment", () => {
@@ -54,6 +81,17 @@ test("invalid numbers fall back to defaults", () => {
   assert.equal(cfg.port, 1080)
   assert.equal(cfg.maxConnections, 200)
   assert.equal(cfg.connectTimeoutMs, 10000)
+})
+
+test("needsListenerRestart only for listener-affecting fields", () => {
+  const a = normalizeConfig({}, {})
+  assert.equal(needsListenerRestart(a, normalizeConfig({}, {})), false)
+  assert.equal(needsListenerRestart(a, normalizeConfig({ username: "u", password: "p" }, {})), false)
+  assert.equal(needsListenerRestart(a, normalizeConfig({ port: 2080 }, {})), true)
+  assert.equal(needsListenerRestart(a, normalizeConfig({ listen: "127.0.0.2" }, {})), true)
+  assert.equal(needsListenerRestart(a, normalizeConfig({ socks5: false }, {})), true)
+  assert.equal(needsListenerRestart(a, normalizeConfig({ http: false }, {})), true)
+  assert.equal(needsListenerRestart(null, a), true)
 })
 
 test("isLoopbackHost", () => {

@@ -8,6 +8,8 @@ export const DEFAULTS = Object.freeze({
   idleTimeoutSec: 0,
   socks5: true,
   http: true,
+  enabled: true,
+  showConnections: true,
 })
 
 export function isLoopbackHost(host) {
@@ -42,7 +44,10 @@ function toBool(value, fallback) {
 
 /**
  * Normalize plugin options + environment fallbacks into a runtime config.
- * Throws when asked to listen on a non-loopback address without credentials.
+ * Throws when the configuration is unsafe or unusable:
+ *   - non-loopback listen address without username/password
+ *   - both protocols disabled
+ *   - RFC 1929 credentials longer than 255 bytes
  */
 export function normalizeConfig(options, env = process.env) {
   const src = options && typeof options === "object" && !Array.isArray(options) ? options : {}
@@ -62,6 +67,18 @@ export function normalizeConfig(options, env = process.env) {
     )
   }
 
+  if (requireAuth) {
+    if (Buffer.byteLength(username, "utf8") > 255 || Buffer.byteLength(password, "utf8") > 255) {
+      throw new Error("username/password must be at most 255 bytes (RFC 1929 limit)")
+    }
+  }
+
+  const socks5 = toBool(pick("socks5", "SOCKS5_SOCKS5"), DEFAULTS.socks5)
+  const http = toBool(pick("http", "SOCKS5_HTTP"), DEFAULTS.http)
+  if (!socks5 && !http) {
+    throw new Error("at least one protocol must be enabled (socks5 or http)")
+  }
+
   return {
     listen,
     port,
@@ -71,7 +88,20 @@ export function normalizeConfig(options, env = process.env) {
     maxConnections: toInt(pick("maxConnections", "SOCKS5_MAX_CONNECTIONS"), DEFAULTS.maxConnections, 1, 100000),
     connectTimeoutMs: toInt(pick("connectTimeoutMs", "SOCKS5_CONNECT_TIMEOUT_MS"), DEFAULTS.connectTimeoutMs, 100, 600000),
     idleTimeoutSec: toInt(pick("idleTimeoutSec", "SOCKS5_IDLE_TIMEOUT_SEC"), DEFAULTS.idleTimeoutSec, 0, 86400),
-    socks5: toBool(pick("socks5", "SOCKS5_SOCKS5"), DEFAULTS.socks5),
-    http: toBool(pick("http", "SOCKS5_HTTP"), DEFAULTS.http),
+    socks5,
+    http,
+    enabled: toBool(pick("enabled", "PROXY_ENABLED"), DEFAULTS.enabled),
+    showConnections: toBool(pick("showConnections", "PROXY_SHOW_CONNECTIONS"), DEFAULTS.showConnections),
   }
+}
+
+/** Fields that require tearing down the listener and creating a new one. */
+export function needsListenerRestart(prev, next) {
+  if (!prev || !next) return true
+  return (
+    prev.listen !== next.listen ||
+    prev.port !== next.port ||
+    prev.socks5 !== next.socks5 ||
+    prev.http !== next.http
+  )
 }

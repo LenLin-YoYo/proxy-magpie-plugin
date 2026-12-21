@@ -37,8 +37,8 @@ function replyBuffer(rep) {
   return Buffer.from([0x05, rep, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
 }
 
-export function createSocks5Handler(cfg, state, log) {
-  return function handle(socket, initial) {
+export function createSocks5Handler(cfg, stats, log) {
+  return function handle(socket, initial, conn) {
     let buf = initial && initial.length ? Buffer.from(initial) : Buffer.alloc(0)
     let stage = "greeting"
 
@@ -59,6 +59,7 @@ export function createSocks5Handler(cfg, state, log) {
 
     const fail = (rep) => {
       stage = "closed"
+      if (stats && conn) stats.closeConn(conn)
       socket.end(replyBuffer(rep))
     }
 
@@ -164,14 +165,15 @@ export function createSocks5Handler(cfg, state, log) {
                 upstream.destroy()
                 return
               }
-              state.active += 1
+              if (stats && conn) stats.openConn(conn, "socks5", parsed.host, parsed.port, socket)
               socket.write(replyBuffer(SOCKS5_REPLY.SUCCEEDED))
               if (rest.length) upstream.write(rest)
               socket.resume()
-              pipeSockets(socket, upstream, cfg, state, log)
+              pipeSockets(socket, upstream, cfg, stats, log, conn)
             },
             (err) => {
-              if (log) log("debug", `socks5 connect ${parsed.host}:${parsed.port} failed: ${err.code || err.message}`)
+              if (log) log("debug", `socks5 connect failed: ${err.code || err.message}`)
+              if (stats) stats.addError(`socks5 connect failed: ${err.code || err.message}`)
               fail(mapConnectError(err))
             }
           )

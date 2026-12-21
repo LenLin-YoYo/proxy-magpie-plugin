@@ -10,8 +10,8 @@ const REASONS = {
   504: "Gateway Timeout",
 }
 
-export function createHttpProxyHandler(cfg, state, log) {
-  return function handle(socket, initial) {
+export function createHttpProxyHandler(cfg, stats, log) {
+  return function handle(socket, initial, conn) {
     let buf = initial && initial.length ? Buffer.from(initial) : Buffer.alloc(0)
     const MAX_HEADER_BYTES = 64 * 1024
 
@@ -35,6 +35,7 @@ export function createHttpProxyHandler(cfg, state, log) {
       if (chunk && chunk.length) buf = buf.length ? Buffer.concat([buf, chunk]) : chunk
       if (buf.length > MAX_HEADER_BYTES) {
         socket.removeListener("data", onData)
+        if (stats && conn) stats.closeConn(conn)
         return sendError(431)
       }
       const idx = buf.indexOf("\r\n\r\n")
@@ -47,6 +48,7 @@ export function createHttpProxyHandler(cfg, state, log) {
         handleRequest(headText, rest)
       } catch (e) {
         if (log) log("warn", `http handler error: ${e.message}`)
+        if (stats && conn) stats.closeConn(conn)
         sendError(400)
       }
     }
@@ -55,9 +57,15 @@ export function createHttpProxyHandler(cfg, state, log) {
       const lines = headText.split("\r\n")
       const first = lines[0] || ""
       const parts = first.split(" ")
-      if (parts.length < 3) return sendError(400)
+      if (parts.length < 3) {
+        if (stats && conn) stats.closeConn(conn)
+        return sendError(400)
+      }
       const [method, target, version] = parts
-      if (!/^HTTP\/1\.[01]$/.test(version)) return sendError(400)
+      if (!/^HTTP\/1\.[01]$/.test(version)) {
+        if (stats && conn) stats.closeConn(conn)
+        return sendError(400)
+      }
 
       const headerLines = lines.slice(1)
       const headers = new Map()
@@ -72,27 +80,33 @@ export function createHttpProxyHandler(cfg, state, log) {
         const auth = parseBasicAuth(headers.get("proxy-authorization"))
         const ok = auth && safeEqual(auth.username, cfg.username) && safeEqual(auth.password, cfg.password)
         if (!ok) {
-          return sendError(407, `Proxy-Authenticate: Basic realm="socks5-magpie-plugin"\r\n`)
+          if (stats && conn) stats.closeConn(conn)
+          return sendError(407, `Proxy-Authenticate: Basic realm="proxy-magpie-plugin"\r\n`)
         }
       }
 
       if (method.toUpperCase() === "CONNECT") {
         const hp = parseHostPort(target)
-        if (!hp) return sendError(400)
+        if (!hp) {
+          if (stats && conn) stats.closeConn(conn)
+          return sendError(400)
+        }
         connectTcp(hp.host, hp.port, cfg.connectTimeoutMs).then(
           (upstream) => {
             if (socket.destroyed) {
               upstream.destroy()
               return
             }
-            state.active += 1
-            socket.write("HTTP/1.1 200 Connection Established\r\nProxy-Agent: socks5-magpie-plugin\r\n\r\n")
+            if (stats && conn) stats.openConn(conn, "httpConnect", hp.host, hp.port, socket)
+            socket.write("HTTP/1.1 200 Connection Established\r\nProxy-Agent: proxy-magpie-plugin\r\n\r\n")
             if (rest.length) upstream.write(rest)
             socket.resume()
-            pipeSockets(socket, upstream, cfg, state, log)
+            pipeSockets(socket, upstream, cfg, stats, log, conn)
           },
           (err) => {
-            if (log) log("debug", `http CONNECT ${hp.host}:${hp.port} failed: ${err.code || err.message}`)
+            if (log) log("debug", `http CONNECT failed: ${err.code || err.message}`)
+            if (stats) stats.addError(`http CONNECT failed: ${err.code || err.message}`)
+            if (stats && conn) stats.closeConn(conn)
             sendError(err && err.code === "ETIMEDOUT" ? 504 : 502)
           }
         )
@@ -103,12 +117,19 @@ export function createHttpProxyHandler(cfg, state, log) {
       try {
         url = new URL(target)
       } catch {
+        if (stats && conn) stats.closeConn(conn)
         return sendError(400)
       }
-      if (url.protocol !== "http:") return sendError(400)
+      if (url.protocol !== "http:") {
+        if (stats && conn) stats.closeConn(conn)
+        return sendError(400)
+      }
       const hostname = stripIpv6Brackets(url.hostname)
       const port = url.port ? Number(url.port) : 80
-      if (!hostname || !Number.isInteger(port) || port < 1 || port > 65535) return sendError(400)
+      if (!hostname || !Number.isInteger(port) || port < 1 || port > 65535) {
+        if (stats && conn) stats.closeConn(conn)
+        return sendError(400)
+      }
 
       const out = [`${method} ${url.pathname}${url.search} ${version}`]
       let hasHost = false
@@ -130,14 +151,16 @@ export function createHttpProxyHandler(cfg, state, log) {
             upstream.destroy()
             return
           }
-          state.active += 1
+          if (stats && conn) stats.openConn(conn, "http", hostname, port, socket)
           upstream.write(headOut)
           if (rest.length) upstream.write(rest)
           socket.resume()
-          pipeSockets(socket, upstream, cfg, state, log)
+          pipeSockets(socket, upstream, cfg, stats, log, conn)
         },
         (err) => {
-          if (log) log("debug", `http forward ${hostname}:${port} failed: ${err.code || err.message}`)
+          if (log) log("debug", `http forward failed: ${err.code || err.message}`)
+          if (stats) stats.addError(`http forward failed: ${err.code || err.message}`)
+          if (stats && conn) stats.closeConn(conn)
           sendError(err && err.code === "ETIMEDOUT" ? 504 : 502)
         }
       )

@@ -100,12 +100,12 @@ async function withProxy(options, fn) {
   const targetPort = target.address().port
 
   const cfg = normalizeConfig({ listen: "127.0.0.1", port: 0, ...options }, {})
-  const { server, state } = createMixedServer(cfg, () => {})
+  const { server, stats } = createMixedServer(cfg, () => {})
   await new Promise((r) => server.listen(0, "127.0.0.1", r))
   const proxyPort = server.address().port
 
   try {
-    await fn({ proxyPort, targetPort, cfg, state })
+    await fn({ proxyPort, targetPort, cfg, stats })
   } finally {
     server.close()
     target.close()
@@ -114,7 +114,7 @@ async function withProxy(options, fn) {
 }
 
 test("SOCKS5 no-auth CONNECT tunnels TCP", async () => {
-  await withProxy({}, async ({ proxyPort, targetPort }) => {
+  await withProxy({}, async ({ proxyPort, targetPort, stats }) => {
     const c = await connectTo(proxyPort)
     try {
       c.write(Buffer.from([0x05, 0x01, 0x00]))
@@ -128,6 +128,10 @@ test("SOCKS5 no-auth CONNECT tunnels TCP", async () => {
       c.write("GET /socks HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
       const all = (await c.readAll()).toString()
       assert.match(all, /target-ok:GET:\/socks/)
+      assert.equal(stats.total, 1)
+      assert.equal(stats.byProtocol.socks5, 1)
+      assert.ok(stats.bytesUp > 0)
+      assert.ok(stats.bytesDown > 0)
     } finally {
       c.destroy()
     }
@@ -202,7 +206,7 @@ test("SOCKS5 unsupported command returns 0x07", async () => {
 })
 
 test("HTTP CONNECT establishes an HTTPS-capable tunnel", async () => {
-  await withProxy({}, async ({ proxyPort, targetPort }) => {
+  await withProxy({}, async ({ proxyPort, targetPort, stats }) => {
     const c = await connectTo(proxyPort)
     try {
       c.write(
@@ -213,6 +217,7 @@ test("HTTP CONNECT establishes an HTTPS-capable tunnel", async () => {
       c.write("GET /connect HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
       const all = (await c.readAll()).toString()
       assert.match(all, /target-ok:GET:\/connect/)
+      assert.equal(stats.byProtocol.httpConnect, 1)
     } finally {
       c.destroy()
     }
@@ -220,7 +225,7 @@ test("HTTP CONNECT establishes an HTTPS-capable tunnel", async () => {
 })
 
 test("HTTP forward proxy rewrites absolute-form http:// requests", async () => {
-  await withProxy({}, async ({ proxyPort, targetPort }) => {
+  await withProxy({}, async ({ proxyPort, targetPort, stats }) => {
     const c = await connectTo(proxyPort)
     try {
       c.write(
@@ -231,6 +236,7 @@ test("HTTP forward proxy rewrites absolute-form http:// requests", async () => {
       const all = (await c.readAll()).toString()
       assert.match(all, /^HTTP\/1\.1 200 /)
       assert.match(all, /target-ok:GET:\/hello\?x=1:abc/)
+      assert.equal(stats.byProtocol.http, 1)
     } finally {
       c.destroy()
     }
@@ -280,7 +286,7 @@ test("HTTP CONNECT requires auth when configured", async () => {
 })
 
 test("mixed port serves SOCKS5 and HTTP side by side", async () => {
-  await withProxy({}, async ({ proxyPort, targetPort }) => {
+  await withProxy({}, async ({ proxyPort, targetPort, stats }) => {
     const s = await connectTo(proxyPort)
     const h = await connectTo(proxyPort)
     try {
@@ -293,6 +299,7 @@ test("mixed port serves SOCKS5 and HTTP side by side", async () => {
 
       h.write(`GET http://127.0.0.1:${targetPort}/m-http HTTP/1.1\r\nHost: h\r\n\r\n`)
       assert.match((await h.readAll()).toString(), /target-ok:GET:\/m-http/)
+      assert.equal(stats.total, 2)
     } finally {
       s.destroy()
       h.destroy()
@@ -315,6 +322,49 @@ test("connection refused maps to 0x05 on SOCKS5", async () => {
       c.write(socksConnectRequest(Buffer.from([127, 0, 0, 1]), deadPort))
       const rep = await c.readBytes(10)
       assert.equal(rep[1], 0x05)
+    } finally {
+      c.destroy()
+    }
+  })
+})
+
+test("active connections can be closed by destroying the client socket", async () => {
+  await withProxy({}, async ({ proxyPort, targetPort, stats }) => {
+    const c = await connectTo(proxyPort)
+    try {
+      c.write(Buffer.from([0x05, 0x01, 0x00]))
+      await c.readBytes(2)
+      c.write(socksConnectRequest(Buffer.from([127, 0, 0, 1]), targetPort))
+      assert.equal((await c.readBytes(10))[1], 0x00)
+      // keep the tunnel open without sending a request
+      assert.equal(stats.active.size, 1)
+      for (const conn of stats.active.values()) conn.client.destroy()
+      await new Promise((r) => setTimeout(r, 100))
+      assert.equal(stats.active.size, 0)
+      assert.equal(stats.recent.length, 1)
+    } finally {
+      c.destroy()
+    }
+  })
+})
+
+test("protocol toggles: disabling socks5 rejects 0x05 clients, disabling http rejects HTTP", async () => {
+  await withProxy({ socks5: false }, async ({ proxyPort }) => {
+    const c = await connectTo(proxyPort)
+    try {
+      c.write(Buffer.from([0x05, 0x01, 0x00]))
+      const all = await c.readAll()
+      assert.equal(all.length, 0)
+    } finally {
+      c.destroy()
+    }
+  })
+  await withProxy({ http: false }, async ({ proxyPort }) => {
+    const c = await connectTo(proxyPort)
+    try {
+      c.write("GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n")
+      const all = await c.readAll()
+      assert.equal(all.length, 0)
     } finally {
       c.destroy()
     }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0 — 2026-12-21
+
+- Renamed project to `proxy-magpie-plugin` (repository: `LenLin-YoYo/proxy-magpie-plugin`).
+- Added a built-in magpie plugin page (`page/index.html`) with:
+  - status dashboard (listening address, protocols, auth, active/total connections, traffic, uptime, rejected/errors)
+  - config editor (listen, port, protocols, credentials, limits, show-connections) with hot apply
+  - start/stop toggle, self-test, reset stats, client info copy
+  - active connections list with per-connection disconnect, recent closed connections, recent errors
+- Options are hot-reloaded from `plugins.json` every second; changing port/listen/protocols restarts the listener, changing auth/limits updates in place. Unsafe config keeps the old listener running and shows the error in the page.
+- Page commands via `options.cmd` (`apply`, `reset`, `close`, `selftest`) are deduplicated by `id` and persisted across host restarts.
+- New options: `enabled`, `showConnections`.
+- New stats registry (`src/stats.mjs`) with per-protocol counters, byte counters per connection, active connection registry and recent history (memory only, no payload logs).
+- Self-test helper (`src/selftest.mjs`) probes `http://example.com/` through the local proxy (HTTP or SOCKS5, with or without auth).
+- Default export is now `ProxyPlugin`.
+
 ## 0.1.0 — 2026-12-21
 
 - Initial release.
